@@ -510,6 +510,7 @@ final class Agent: NSObject, NSApplicationDelegate {
     static let shared = Agent()
     var busy = false
     var hotKeyRef: EventHotKeyRef?
+    var shortcutID: UInt32 = 1
 
     func applicationDidFinishLaunching(_ n: Notification) {
         Notifier.shared.setup()
@@ -525,7 +526,8 @@ final class Agent: NSObject, NSApplicationDelegate {
             return noErr
         }, 1, &spec, nil, nil)
         let id = EventHotKeyID(signature: OSType(0x43324443), id: 1)  // 'C2DC'
-        let st = RegisterEventHotKey(code, mods, id, GetApplicationEventTarget(), 0, &hotKeyRef)
+        let st = RegisterEventHotKey(code, mods, id, GetApplicationEventTarget(), UInt32(kEventHotKeyExclusive), &hotKeyRef)
+        MenuBar.shared.install()
         if st != noErr {
             log("RegisterEventHotKey failed (\(st)) for \(cfg.hotkey)")
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
@@ -537,6 +539,7 @@ final class Agent: NSObject, NSApplicationDelegate {
     }
 
     func trigger() {
+        if MenuBar.shared.recording { MenuBar.shared.stop(); return; }
         guard !busy else { return }
         busy = true
         log("hotkey pressed")
@@ -585,7 +588,7 @@ func usage() {
 }
 
 let args = Array(CommandLine.arguments.dropFirst())
-switch args.first ?? "help" {
+switch args.first ?? (Bundle.main.bundleIdentifier == bundleID ? "agent" : "help") {
 case "agent":
     if NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).contains(where: { $0.processIdentifier != getpid() }) {
         log("another instance is running; exiting"); exit(0)

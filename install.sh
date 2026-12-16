@@ -11,7 +11,7 @@ BIN="$APP/Contents/MacOS/clip2doc"
 echo "Building…"
 mkdir -p build
 cp Clip2Doc.swift build/main.swift
-swiftc -O -swift-version 5 build/main.swift Formatting.swift -o build/clip2doc
+swiftc -O -swift-version 5 build/main.swift Formatting.swift MenuBar.swift -o build/clip2doc
 
 echo "Installing $APP"
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
@@ -26,8 +26,8 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleDisplayName</key><string>Clip2Doc</string>
   <key>CFBundleExecutable</key><string>clip2doc</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.1</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.2</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>LSUIElement</key><true/>
 </dict></plist>

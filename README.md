@@ -1,83 +1,66 @@
 # Clip2Doc
 
-**Save a ChatGPT answer as an editable Mac document.** Copy a response, press
-**Control + Option + Command + V**, then click the notification to open your notes.
-Find them later in `~/Documents/Clippings` under a title drawn from the answer.
+**Turn a copied answer into an editable Mac document.** Copy a response, press **⌃⌥⌘V**, and click the notification to open your notes. Clip2Doc lives in the menu bar and saves files in a folder you choose.
 
-[See the copied Markdown](demo/example.md) · [Download the editable result](demo/example.rtf?raw=true)
+[Download the source beta](https://github.com/AlvaYan/clip2doc/releases/download/v1.2.0-beta.1/Clip2Doc-1.2-beta.zip) · [Try the sample RTF](https://github.com/AlvaYan/clip2doc/releases/download/v1.2.0-beta.1/example.rtf) · [Report an issue](https://github.com/AlvaYan/clip2doc/issues)
 
-<img src="demo/preview.png" width="540" alt="Saved RTF with a model comparison table, shaded Python block and linked scikit-learn guide">
+![Copy a Markdown answer, press Control Option Command V, then open the saved document with a table, Python and a clickable link](demo/walkthrough.gif)
 
-The preview comes from reopening the example RTF with AppKit. The numbers are illustrative.
+*Illustrated walkthrough using [sample Markdown](demo/example.md) and the [actual RTF output](demo/preview.png). The sample numbers are illustrative.*
 
-## Try the source beta
+## Install on your Mac
 
-Target environment: macOS 26 on Apple silicon with Xcode Command Line Tools.
-Run `xcode-select --install` if the tools are missing. No third-party packages or API key required.
+**1.2 beta** · Tested on Apple silicon with macOS 26. This release builds locally with Apple's free Xcode Command Line Tools. No paid account or API key required.
 
-1. Download the source ZIP and unzip it. Open Terminal in the extracted folder.
-2. Review the scripts, then run `./install.sh`. Allow notifications for Clip2Doc.
-3. Open `demo/example.md` in a plain text editor, select all and copy.
-4. Press **⌃⌥⌘V**. Compare your file with `demo/example.rtf` in Pages or TextEdit.
-   Repeat to check that a duplicate title gets a number.
+1. [Download the ZIP](https://github.com/AlvaYan/clip2doc/releases/download/v1.2.0-beta.1/Clip2Doc-1.2-beta.zip) and double-click it in Downloads.
+2. Open Terminal. If you haven't installed the developer tools, run `xcode-select --install` and wait for setup to finish.
+3. Run the following command to compile and start Clip2Doc.
 
-The installer builds locally and replaces any existing Clip2Doc installation at
-`~/Applications/Clip2Doc.app`. A user LaunchAgent starts the invisible shortcut listener
-at login. No Dock icon appears. If Terminal cannot find `clip2doc`, use
-`~/.local/bin/clip2doc` in the commands below. If the shortcut fails, check the log for a conflict.
-
-## Copying from ChatGPT
-
-- **Copy response** works best when the app puts Markdown on the clipboard. The parser
-  recognizes common ATX headings, simple pipe tables, triple-backtick code blocks,
-  bold, inline code and HTTP(S) links. Nested syntax, math and lists may retain markup.
-- **Select and copy** to get rich HTML when available. Semantic headings, tables and
-  preformatted code take priority over flattened RTF. Styling based entirely on CSS can disappear.
-- **Photos** require actual image data. The default RTF setting switches to an RTFD
-  package for attachments, including supported inline PNG/JPEG data. Open it in TextEdit.
-  Structured HTML with a remote photo gets a link where possible. Temporary URLs may expire.
-  Images absent from the clipboard cannot be recovered. This is designed for text with images.
-- **Format choice** matters. In our tests Apple's DOCX exporter lost links and tables.
-  Use the default for rich notes. Check code before running it, especially after line wrapping.
-
-## Privacy
-
-The shortcut reads the current clipboard on demand. AI naming uses Apple's local model
-on the first 2,500 characters, falling back to a heading or line if unavailable.
-No external AI service is configured. Rich content is imported with macOS frameworks.
-Filenames appear in notifications and local logs. Choose a local folder if you want to
-avoid cloud sync, and use timestamp naming for sensitive content.
-
-## Configure
-
-```bash
-clip2doc config                               # show settings
-clip2doc config set folder ~/Documents/Notes
-clip2doc config set format rtf                # rtf | rtfd (keeps images) | docx
-clip2doc config set hotkey ctrl+opt+cmd+v     # modifiers: cmd ctrl opt shift; keys a-z 0-9 f1-f20 space …
-clip2doc config set naming ai                 # ai | smart (heading/first line) | timestamp
-clip2doc config set datePrefix true           # 2026-11-30 Title.rtf
-clip2doc config set font "Helvetica Neue"
-clip2doc config set fontSize 12
-clip2doc save                                 # save the clipboard now (no hotkey)
+```sh
+cd ~/Downloads/Clip2Doc-1.2-beta && ./install.sh
 ```
 
-Settings live in `~/.config/clip2doc/config.json`. They are read on every save, and the agent restarts
-automatically when the hotkey changes. Log: `~/Library/Logs/Clip2Doc.log`.
+The [installer](install.sh) puts Clip2Doc in your user Applications folder, adds a login agent and preserves existing preferences. Allow notifications to see filenames and open saved files directly. No Dock icon appears.
 
-## Notifications
-If Clip2Doc's notifications are off (System Settings → Notifications → Clip2Doc), it falls back to
-an AppleScript notification, which macOS shows under "Script Editor". With Clip2Doc's notifications on,
-clicking the notification opens the saved document.
+## Your first clipping
 
-## Reinstall / remove
+1. Copy a section of a web page or use **Copy response** in ChatGPT.
+2. Press **Control + Option + Command + V**. Look in **Documents → Clippings** for the new file.
+3. Click the clipboard icon in the menu bar. **Change…** selects a folder. **Record** sets another shortcut. Press Escape to cancel. Both settings take effect immediately.
 
-```bash
-./install.sh     # build + install (keeps your settings)
-./uninstall.sh   # remove app, agent and command (keeps settings and documents)
+If the icon is missing, check System Settings → Menu Bar and any hidden section in your menu bar manager. After quitting, reopen Clip2Doc from your user Applications folder.
+
+## What gets saved?
+
+| Clipboard content | Result |
+| --- | --- |
+| Rich text or selected web content | Editable RTF with supported headings, emphasis, lists, tables and links |
+| Common Markdown | Headings, simple pipe tables, bold, inline code, fenced code and HTTP links |
+| Text with embedded images | The default switches to an RTFD package. Open it in TextEdit. |
+| Plain text | Readable text with detected web addresses |
+
+Only content the source app puts on the clipboard is available. Remote images may become links. Complex Markdown, math, merged tables and web styling can change. Check indentation before running copied code. Repeated titles get a numeric suffix.
+
+## Privacy and filenames
+
+Clip2Doc reads the clipboard when you trigger a save. The default naming mode uses up to 2,500 characters with Apple's on-device model when available, falling back to a heading or opening line. No external AI service is configured. macOS handles rich content imports. Filenames appear in notifications and local logs. Pick a folder outside cloud sync if you want local-only storage.
+
+## Optional Terminal controls
+
+```sh
+~/.local/bin/clip2doc config
+~/.local/bin/clip2doc config set naming smart
+~/.local/bin/clip2doc config set format rtf
 ```
+
+Naming supports `ai`, `smart` and `timestamp`. Formats include `rtf`, `rtfd` and `docx`. Apple's DOCX exporter lost tables and hyperlinks in our tests. Use RTF for rich notes.
+
+Settings live in `~/.config/clip2doc/config.json`. For shortcut problems try **Record** with a different combination or check `~/Library/Logs/Clip2Doc.log`. Redact file paths before sharing logs.
+
+## Update or remove
+
+Run the installer from a newer release to update. To remove the app, run `./uninstall.sh` from the extracted folder. Your documents and preferences stay in place.
 
 ## Development
 
-Run `./test.sh` in a logged-in macOS session. It uses a private pasteboard and writes
-test results under `build/`. See [release checks](RELEASE.md) before distributing.
+Run `./test.sh` in a logged-in macOS session. Tests use a private pasteboard. Run `./package.sh` to build and check the source ZIP. See [release checks](RELEASE.md).

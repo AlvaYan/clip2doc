@@ -51,3 +51,9 @@ func spacing(_ word: String) -> NSParagraphStyle {
 }
 check(spacing("Start with").paragraphSpacing > 5 && spacing("Measure").paragraphSpacingBefore >= 10, "prose and heading gaps")
 check(spacing("def mae").paragraphSpacing == 0 && spacing("return errors").paragraphSpacing > 5, "code block spacing")
+
+let screenFrame = NSRect(x: -1200, y: 0, width: 1200, height: 800)
+let pointer = NSPoint(x: -402, y: 789)
+let icon = NSRect(x: -410, y: 776, width: 24, height: 24)
+check(MenuBar.anchorPoint(icon: icon, pointer: pointer, screen: screenFrame, barHeight: 24) == NSPoint(x: -398, y: 776), "visible icon center")
+check(MenuBar.anchorPoint(icon: icon.offsetBy(dx: -10000, dy: 0), pointer: pointer, screen: screenFrame, barHeight: 24) == NSPoint(x: -402, y: 776), "hidden icon click")

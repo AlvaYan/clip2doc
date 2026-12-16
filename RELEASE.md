@@ -1,4 +1,4 @@
-# Release checks for 1.1 beta
+# Release checks for 1.2 beta
 
 The source ZIP is for technical testers. It contains no prebuilt executable.
 Run `./package.sh` from a reviewed checkout. It runs conversion tests, builds the CLI,
@@ -16,7 +16,7 @@ Before a public launch
 - Record a short demo with synthetic data. Show copy, shortcut, notification, then edit
   the table and follow a link. Keep the actual export available alongside the recording.
 - For a consumer build, provide a first-launch setup flow for the login item and shortcut.
-  The current app requires its agent argument. Sign the app with Developer ID, enable
+  Sign the app with Developer ID, enable
   hardened runtime, notarize and staple the distribution, and verify a fresh downloaded copy.
   The local ad-hoc signature from install.sh is only for local builds.
 - Tag the reviewed commit and attach the tested archive, checksum, requirements,

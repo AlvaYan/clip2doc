@@ -1,5 +1,5 @@
 // Clip2Doc — save the clipboard as a formatted document with one global shortcut.
-// Single-file Swift program. Modes:
+// Command modes:
 //   clip2doc agent                 background hotkey agent (started by launchd)
 //   clip2doc save                  save clipboard now, print path
 //   clip2doc config                show settings
@@ -361,7 +361,6 @@ func aiName(_ text: String) async -> String? {
                                                   options: GenerationOptions(temperature: 0.2))
                 return r.content
             } catch {
-                log("AI naming failed: \(error)")
                 return nil
             }
         }
@@ -396,6 +395,21 @@ struct SaveError: Error, CustomStringConvertible { let description: String }
 
 @MainActor
 func saveClipboard() async throws -> SaveResult {
+    do {
+        let start = ProcessInfo.processInfo.systemUptime
+        let result = try await exportClipboard()
+        Insights.shared.saved(source: result.source, output: result.url.pathExtension,
+                              fallback: result.namedBy.contains("AI unavailable"),
+                              milliseconds: Int((ProcessInfo.processInfo.systemUptime - start) * 1000))
+        return result
+    } catch {
+        Insights.shared.count((error as? SaveError)?.description.hasPrefix("The clipboard") == true ? .clipboard : .write)
+        throw error
+    }
+}
+
+@MainActor
+private func exportClipboard() async throws -> SaveResult {
     let cfg = Config.load()
     guard let (raw, source) = readClipboard() else { throw SaveError(description: "The clipboard is empty or has no text.") }
     let format = cfg.format == "rtf" && raw.containsAttachments ? "rtfd" : cfg.format
@@ -466,7 +480,6 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         guard usable else { fallback(title: title, body: body); return }
         UNUserNotificationCenter.current().getNotificationSettings { s in
             let ok = s.authorizationStatus == .authorized || s.authorizationStatus == .provisional
-            log("notification status: \(s.authorizationStatus.rawValue) alerts: \(s.alertSetting.rawValue)")
             guard ok else { self.fallback(title: title, body: body); return }
             let content = UNMutableNotificationContent()
             content.title = title
@@ -528,13 +541,15 @@ final class Agent: NSObject, NSApplicationDelegate {
         let id = EventHotKeyID(signature: OSType(0x43324443), id: 1)  // 'C2DC'
         let st = RegisterEventHotKey(code, mods, id, GetApplicationEventTarget(), UInt32(kEventHotKeyExclusive), &hotKeyRef)
         MenuBar.shared.install()
+        Insights.shared.start()
         if st != noErr {
+            Insights.shared.count(.shortcut)
             log("RegisterEventHotKey failed (\(st)) for \(cfg.hotkey)")
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 Notifier.shared.post(title: "Clip2Doc", body: "Shortcut \(cfg.hotkey) is already in use. Choose another: clip2doc config set hotkey …")
             }
         } else {
-            log("agent ready; hotkey \(cfg.hotkey); saving to \(cfg.folderURL.path) as \(cfg.format), naming=\(cfg.naming)")
+            log("agent ready")
         }
     }
 
@@ -542,16 +557,13 @@ final class Agent: NSObject, NSApplicationDelegate {
         if MenuBar.shared.recording { MenuBar.shared.stop(); return; }
         guard !busy else { return }
         busy = true
-        log("hotkey pressed")
         Task { @MainActor in
             defer { self.busy = false }
             do {
                 let r = try await saveClipboard()
-                log("saved \(r.url.path) from \(r.source.rawValue), named by \(r.namedBy)")
                 Notifier.shared.post(title: "Saved to \(r.url.deletingLastPathComponent().lastPathComponent)",
                                      body: r.url.lastPathComponent, path: r.url.path)
             } catch {
-                log("save failed: \(error)")
                 Notifier.shared.post(title: "Clip2Doc — nothing saved", body: "\(error)", sound: true)
             }
         }
@@ -585,55 +597,4 @@ func usage() {
       font        base font family                      e.g. Helvetica Neue
       fontSize    base text size                        e.g. 12
     """)
-}
-
-let args = Array(CommandLine.arguments.dropFirst())
-switch args.first ?? (Bundle.main.bundleIdentifier == bundleID ? "agent" : "help") {
-case "agent":
-    if NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).contains(where: { $0.processIdentifier != getpid() }) {
-        log("another instance is running; exiting"); exit(0)
-    }
-    let app = NSApplication.shared
-    app.setActivationPolicy(.accessory)
-    app.delegate = Agent.shared
-    app.run()
-
-case "save":
-    Task { @MainActor in
-        do {
-            let r = try await saveClipboard()
-            print(r.url.path)
-            FileHandle.standardError.write("source: \(r.source.rawValue), named by: \(r.namedBy)\n".data(using: .utf8)!)
-            exit(0)
-        } catch {
-            FileHandle.standardError.write("clip2doc: \(error)\n".data(using: .utf8)!)
-            exit(1)
-        }
-    }
-    RunLoop.main.run()
-
-case "config":
-    var cfg = Config.load()
-    if args.count >= 4 && args[1] == "set" {
-        let key = args[2], value = args[3...].joined(separator: " ")
-        do {
-            let oldHotkey = cfg.hotkey
-            try cfg.set(key, value)
-            try cfg.save()
-            if key == "folder" { try? FileManager.default.createDirectory(at: cfg.folderURL, withIntermediateDirectories: true) }
-            if cfg.hotkey != oldHotkey { restartAgent() }
-            print("\(key) = \(cfg.dict[key]!)")
-            if key == "format" && cfg.format == "docx" {
-                print("note: macOS's DOCX writer drops tables and hyperlinks; rtf keeps them.")
-            }
-        } catch {
-            FileHandle.standardError.write("clip2doc: \(error)\n".data(using: .utf8)!); exit(1)
-        }
-    } else if args.count == 1 {
-        print("config file: \(Config.url.path)")
-        for k in ["folder", "format", "hotkey", "naming", "datePrefix", "font", "fontSize"] { print("  \(k): \(cfg.dict[k]!)") }
-    } else { usage(); exit(1) }
-
-default:
-    usage()
 }

@@ -20,7 +20,7 @@
 cd ~/Downloads/Clip2Doc-1.2-beta && ./install.sh
 ```
 
-The [installer](install.sh) puts Clip2Doc in your user Applications folder, adds a login agent and preserves existing preferences. Allow notifications to see filenames and open saved files directly. No Dock icon appears.
+The [installer](Scripts/install.sh) puts Clip2Doc in your user Applications folder, adds a login agent and preserves existing preferences. Allow notifications to see filenames and open saved files directly. No Dock icon appears.
 
 ## Your first clipping
 
@@ -43,7 +43,7 @@ Only content the source app puts on the clipboard is available. Remote images ma
 
 ## Privacy and filenames
 
-Clip2Doc reads the clipboard when you trigger a save. The default naming mode uses up to 2,500 characters with Apple's on-device model when available, falling back to a heading or opening line. No external AI service is configured. macOS handles rich content imports. Filenames appear in notifications and local logs. Pick a folder outside cloud sync if you want local-only storage.
+Clip2Doc reads the clipboard when you trigger a save. The default naming mode uses up to 2,500 characters with Apple's on-device model when available, falling back to a heading or opening line. No external AI service is configured. macOS handles rich content imports. Filenames appear in notifications. Older local logs may also contain filenames. Pick a folder outside cloud sync if you want local-only storage.
 
 ## Optional Terminal controls
 
@@ -59,8 +59,26 @@ Settings live in `~/.config/clip2doc/config.json`. For shortcut problems try **R
 
 ## Update or remove
 
-Run the installer from a newer release to update. To remove the app, run `./uninstall.sh` from the extracted folder. Your documents and preferences stay in place.
+For the published 1.2 ZIP, run `./uninstall.sh`. For this checkout, use `./Scripts/uninstall.sh`. Your documents and preferences stay in place.
 
 ## Development
 
-Run `./test.sh` in a logged-in macOS session. Tests use a private pasteboard. Run `./package.sh` to build and check the source ZIP. See [release checks](RELEASE.md).
+Run `./Scripts/test.sh` in a logged-in macOS session. Tests use a private pasteboard. Run `./Scripts/package.sh` to build and check the source ZIP. See [release checks](RELEASE.md).
+
+## Updates, privacy & feedback (local development build)
+
+Click the menu bar clipboard → **Settings**. Local usage counts, error counts and daily GitHub release checks default on. Explicit choices persist.
+
+- **Count usage** records successful saves, format totals, cumulative save duration, AI naming fallbacks and menu preference changes on this Mac. **Count errors** separately tracks clipboard, save and shortcut registration failures. Disabling a category deletes its counts. No analytics server, unique installation ID or crash upload is used.
+- **Check now** contacts GitHub for public release metadata. Daily checks are optional. GitHub receives ordinary request information including your IP address. Only stable releases with three-part numeric versions trigger notices. Download and install manually via **Releases**.
+- **Give feedback** opens a public GitHub issue form. No report is sent automatically. Leave out sensitive data.
+
+### Working from this checkout
+
+The published 1.2 ZIP uses top-level scripts. From the root of this checkout or a 1.2.2 source archive, use `./Scripts/install.sh` and `./Scripts/uninstall.sh`.
+
+- `Sources/main.swift` selects the command. `Sources/Clip2Doc.swift` runs the agent and export flow. Formatting, menu bar and local metrics live alongside it.
+- `Tests/main.swift` replaces the app entry point during tests.
+- `Scripts/build.sh` compiles the executable. `Scripts/package.sh` tests, builds and packages the source.
+- `demo/` contains public examples. Contributors with Sharp installed can regenerate the GIF from the repository root using `node Scripts/demo.cjs`.
+- `build/` holds compiler modules in `cache/`, the executable in `bin/`, test outputs in `test-output/` and archives in `releases/`.

@@ -84,7 +84,7 @@ final class MenuBar: NSObject, ObservableObject, NSPopoverDelegate {
         }
         var next = Config.load()
         next.folder = folder.path
-        do { try next.save(); config = next; message = "" }
+        do { try next.save(); Insights.shared.count(.settings); config = next; message = "" }
         catch { message = "Couldn’t save folder." }
     }
 
@@ -127,10 +127,11 @@ final class MenuBar: NSObject, ObservableObject, NSPopoverDelegate {
         var candidate: EventHotKeyRef?
         let id = EventHotKeyID(signature: 0x43324443, id: agent.shortcutID + 1)
         guard RegisterEventHotKey(code, mods, id, GetApplicationEventTarget(), UInt32(kEventHotKeyExclusive), &candidate) == noErr,
-              let candidate else { message = "Shortcut unavailable. Try another."; return }
+              let candidate else { Insights.shared.count(.shortcut); message = "Shortcut unavailable. Try another."; return }
         do {
             next.hotkey = shortcut
             try next.save()
+            Insights.shared.count(.settings)
             if let previous = agent.hotKeyRef { UnregisterEventHotKey(previous) }
             agent.hotKeyRef = candidate
             agent.shortcutID = id.id
@@ -145,12 +146,17 @@ final class MenuBar: NSObject, ObservableObject, NSPopoverDelegate {
 
 private struct PreferencesView: View {
     @ObservedObject var menu: MenuBar
+    @State private var details = false
     var shortcut: String {
         let symbols = ["ctrl":"⌃","opt":"⌥","shift":"⇧","cmd":"⌘"]
         return menu.config.hotkey.split(separator: "+").map { symbols[String($0)] ?? $0.uppercased() }.joined()
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
+            if details {
+                Button("‹ Back") { details = false }.buttonStyle(.link)
+                InsightsView()
+            } else {
             Label("Clip2Doc", systemImage: "doc.on.clipboard").font(.headline)
             HStack {
                 VStack(alignment: .leading, spacing: 5) {
@@ -170,6 +176,7 @@ private struct PreferencesView: View {
                 Button(menu.recording ? "Cancel" : "Record") { menu.record() }
             }
             if !menu.message.isEmpty { Text(menu.message).font(.caption).foregroundStyle(.orange) }
+            Button("Settings…") { menu.stop(); details = true }.buttonStyle(.link)
             Divider()
             HStack {
                 Button("Open folder") {
@@ -182,6 +189,7 @@ private struct PreferencesView: View {
                 Spacer()
                 Button("Quit Clip2Doc") { NSApp.terminate(nil) }
             }.buttonStyle(.link)
+            }
         }.padding(18).frame(width: 324).fixedSize(horizontal: false, vertical: true)
     }
 }

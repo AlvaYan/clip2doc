@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Builds Clip2Doc, installs it to ~/Applications, registers the login agent and the `clip2doc` command.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 APP="$HOME/Applications/Clip2Doc.app"
 LABEL="local.clip2doc.agent"
@@ -9,14 +9,12 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 BIN="$APP/Contents/MacOS/clip2doc"
 
 echo "Building…"
-mkdir -p build
-cp Clip2Doc.swift build/main.swift
-swiftc -O -swift-version 5 build/main.swift Formatting.swift MenuBar.swift -o build/clip2doc
+./Scripts/build.sh
 
 echo "Installing $APP"
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 mkdir -p "$APP/Contents/MacOS" "$HOME/Library/LaunchAgents" "$HOME/.local/bin" "$HOME/Library/Logs"
-cp build/clip2doc "$BIN"
+cp build/bin/clip2doc "$BIN"
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -26,8 +24,8 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleDisplayName</key><string>Clip2Doc</string>
   <key>CFBundleExecutable</key><string>clip2doc</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.2</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>1.2.2</string>
+  <key>CFBundleVersion</key><string>4</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>LSUIElement</key><true/>
 </dict></plist>
